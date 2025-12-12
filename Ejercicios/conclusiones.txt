@@ -1,0 +1,30 @@
+
+HALLAZGOS Y CONCLUSIONES
+
+
+ANÁLISIS DE REQUISITOS Y METRICAS
+
+Resumen de Métricas Clave
+
+- Tasa de Peticiones (RPS/TPS): 19.56 reqs/s (Cercano al objetivo de 20 TPS).
+- P95 Tiempo de Respuesta (Latencia): 413.75 ms
+- Tasa de Errores HTTP: 0.00% (0 de 1190 peticiones fallaron a nivel de red).
+- Tasa de Errores de Validación (Checks): 50.00% de las validaciones fallaron.
+- Total de Peticiones (Iteraciones): 1190
+
+
+Hallazgo Principal (Fallo Crítico en Validación)
+
+A pesar de que todas las peticiones se completaron exitosamente a nivel HTTP (0.00% de http_req_failed), las validaciones (checks) internas revelan un fallo de la aplicación:
+
+1.  Check fallido (Status es 200): El 100% de las peticiones (1190/1190) falló esta validación. Esto significa que ninguna de las peticiones de login devolvió el código de estado HTTP 200 OK. Lo más probable es que el servicio esté devolviendo un código 401 Unauthorized o 404 Not Found, incluso cuando la API devuelve una respuesta JSON .
+2.  Check exitoso (Contiene el token de autenticación): El 100% de las peticiones (1190/1190) tuvo éxito en esta validación. Este resultado es contradictorio y sugiere un error en la API o en la implementación del script: si el estado HTTP no es 200, la API no debería devolver el token, o bien, el *endpoint* devuelve el token incluso con códigos de error
+
+Conclusión clave: El servicio de login presenta un comportamiento inesperado o un error de lógica que impide la obtención de un código de respuesta **200 OK** bajo las credenciales proporcionadas, a pesar de que la latencia y la tasa de peticiones son óptimas.
+
+Conclusión General
+
+El servicio de login es altamente eficiente y estable desde la perspectiva del rendimiento, superando ampliamente el requisito de tiempo de respuesta (P95 de 413.75 ms vs. 1500 ms). Sin embargo, la prueba falla en el criterio de funcionalidad, ya que las peticiones no están devolviendo el código de estado esperado (200). Se requiere una investigación inmediata sobre el código de estado real que está devolviendo la API para determinar si la falla se debe a:
+
+a) Datos de entrada incorrectos: Las credenciales del usuarios.csv son inválidas para el servicio, resultando en un error de autenticación.
+b) Fallo en la implementación de la API: El servicio está devolviendo un código de error en lugar de 200 incluso con credenciales correctas.
